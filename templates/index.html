@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORBITREACH | Find any domain owner</title>
+  <meta name="description" content="RDAP, DNS, SSL history and archive signals in seconds. No signup. Pay only to unlock a domain report." />
+  <link rel="alternate" hreflang="en" href="https://orbitreach.io/?lang=en" />
+  <link rel="alternate" hreflang="ru" href="https://orbitreach.io/?lang=ru" />
+  <link rel="alternate" hreflang="x-default" href="https://orbitreach.io/" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Manrope', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace'],
+          },
+          colors: {
+            muted: '#6E6E73',
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@300;400;500;600;700&display=swap&subset=cyrillic,cyrillic-ext,latin" rel="stylesheet" />
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.13.5/dist/cdn.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.5/dist/cdn.min.js"></script>
+
+  <link rel="stylesheet" href="/static/style.css" />
+
+  <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+</head>
+
+<body x-data="orbit()" x-init="init()" x-cloak>
+  <canvas id="space" aria-hidden="true"></canvas>
+
+  <div class="page">
+
+    <!-- ============ HEADER ============ -->
+    <header class="fixed top-0 left-0 right-0 z-40 bg-black/80 backdrop-blur-md">
+      <div class="mx-auto max-w-6xl px-6 sm:px-10 h-20 flex items-center justify-between">
+        <a href="#top" class="text-[13px] font-semibold tracking-[0.28em]">ORBITREACH</a>
+        <nav class="flex items-center gap-6 sm:gap-9 text-[14px]">
+          <div class="flex items-center gap-2 font-mono text-[12px] tracking-[0.12em]">
+            <button @click="setLang('en')" :class="lang === 'en' ? 'text-white' : 'text-muted hover:text-white'" class="transition-colors" aria-label="English">EN</button>
+            <span class="text-muted/50">|</span>
+            <button @click="setLang('ru')" :class="lang === 'ru' ? 'text-white' : 'text-muted hover:text-white'" class="transition-colors" aria-label="Русский">RU</button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+
+      <!-- ============ HERO ============ -->
+      <section class="min-h-screen flex flex-col items-center justify-center px-6 pt-28 pb-24">
+        <div class="w-full max-w-2xl text-center hero-rise">
+
+          <h1 class="text-[38px] sm:text-[56px] font-semibold leading-[1.05] tracking-[-0.035em]" x-text="t('h1')"></h1>
+
+          <p class="mt-5 text-[16px] sm:text-[18px] leading-relaxed text-muted font-light" x-text="t('sub')"></p>
+
+          <form @submit.prevent="scan()" class="mt-12 sm:mt-14">
+            <div class="flex items-center bg-white rounded-xl p-1.5 sm:p-2">
+              <input
+                id="domain-input"
+                x-model="domain"
+                type="text"
+                inputmode="url"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="domain.com"
+                aria-label="Domain"
+                class="flex-1 min-w-0 bg-transparent px-4 sm:px-5 py-3.5 sm:py-4 font-mono text-[16px] sm:text-[19px] text-black placeholder-[#9a9a9f]"
+              />
+              <button type="submit" :disabled="loading"
+                class="shrink-0 bg-black text-white rounded-lg px-6 sm:px-8 py-3.5 sm:py-4 text-[14px] sm:text-[15px] font-semibold transition-opacity hover:opacity-80 disabled:opacity-60 disabled:cursor-not-allowed">
+                <span x-text="loading ? t('scanning') : t('scan')"></span>
+              </button>
+            </div>
+          </form>
+
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[13px]">
+            <template x-for="(ex, i) in examples" :key="ex">
+              <span class="flex items-center gap-3">
+                <button type="button" @click="domain = ex; scan()" class="link" x-text="ex"></button>
+                <span x-show="i < examples.length - 1" class="text-muted/50">·</span>
+              </span>
+            </template>
+          </div>
+        </div>
+
+        <!-- skeleton -->
+        <div x-show="loading" x-transition.opacity.duration.400ms class="w-full max-w-2xl mt-16">
+          <div class="space-y-5">
+            <div class="skel h-5 w-40"></div>
+            <div class="skel h-12 w-3/4"></div>
+            <div class="grid grid-cols-3 gap-6 pt-4">
+              <div class="skel h-14"></div>
+              <div class="skel h-14"></div>
+              <div class="skel h-14"></div>
+            </div>
+            <div class="skel h-4 w-full"></div>
+            <div class="skel h-4 w-11/12"></div>
+            <div class="skel h-4 w-2/3"></div>
+          </div>
+        </div>
+
+        <!-- error -->
+        <div x-show="error && !loading" class="w-full max-w-2xl mt-8 text-center text-[14px] text-red-400 font-mono" x-text="error"></div>
+
+        <!-- dossier -->
+        <div x-show="result && !loading" class="w-full max-w-4xl mt-16 fade-up text-left" x-cloak>
+          <template x-if="result">
+            <div>
+              <!-- Header -->
+              <div class="flex flex-wrap items-end justify-between gap-4 pb-8 divider">
+                <div class="min-w-0">
+                  <div class="text-[13px] text-muted" x-text="t('dossier')"></div>
+                  <div class="mt-2 font-mono text-[28px] sm:text-[40px] tracking-[-0.02em] break-all leading-tight" x-text="result.domain"></div>
+                </div>
+                <div class="flex items-center gap-4 font-mono text-[12px] text-muted">
+                  <span x-text="result.duration_ms + ' ms'"></span>
+                  <span>·</span>
+                  <span x-text="result.cache_hit ? 'CACHE HIT' : 'LIVE SCAN'"></span>
+                </div>
+              </div>
+
+              <!-- Summary (compact) -->
+              <template x-if="result.summary">
+                <div class="py-6 divider flex flex-wrap gap-x-8 gap-y-3 font-mono text-[13px]">
+                  <span :class="result.summary.available ? 'text-white' : 'text-muted'"
+                    x-text="result.summary.available ? 'Available' : 'Taken'"></span>
+                  <span class="text-muted" x-show="result.summary.live_site">Live site</span>
+                  <span class="text-muted" x-show="result.summary.is_parked"
+                    x-text="'Parked (' + (result.summary.parking_provider || 'yes') + ')'"></span>
+                  <span class="text-muted" x-show="result.summary.has_mail"
+                    x-text="'Mail: ' + (result.summary.mail_provider || 'Active')"></span>
+                  <span class="text-muted" x-show="result.summary.is_redacted">WHOIS Redacted</span>
+                  <span class="text-muted" x-show="result.summary.wayback_snapshots > 0"
+                    x-text="'Wayback: ' + result.summary.wayback_snapshots"></span>
+                </div>
+              </template>
+
+              <!-- 1. Pay-per-domain unlock bar (when locked) -->
+              <template x-if="result.locked">
+                <div class="py-8 divider flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                  <div>
+                    <div class="text-[18px] font-medium text-white"
+                      x-text="lang === 'ru' ? 'Найдены контакты для этого домена' : 'Owner contacts found for this domain'"></div>
+                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[12px] text-white/75"
+                      x-show="result.unlock_preview">
+                      <span x-show="result.unlock_preview.direct_emails > 0"
+                        x-text="result.unlock_preview.direct_emails + ' direct email'"></span>
+                      <span x-show="result.unlock_preview.historical_emails > 0"
+                        x-text="result.unlock_preview.historical_emails + ' historical'"></span>
+                      <span x-show="result.unlock_preview.dns_emails > 0"
+                        x-text="result.unlock_preview.dns_emails + ' DNS email'"></span>
+                      <span x-show="result.unlock_preview.phones > 0"
+                        x-text="result.unlock_preview.phones + ' phone'"></span>
+                      <span x-show="result.unlock_preview.socials > 0"
+                        x-text="result.unlock_preview.socials + ' social'"></span>
+                      <span x-show="result.unlock_preview.analytics_ids > 0"
+                        x-text="result.unlock_preview.analytics_ids + ' analytics ID'"></span>
+                    </div>
+                    <div class="mt-2 text-[14px] text-muted"
+                      x-text="lang === 'ru' ? 'Разовая оплата только за этот домен — без подписок.' : 'One-time payment for this domain only. No subscription.'"></div>
+                  </div>
+                  <button type="button" @click="unlockDomain(result.domain)"
+                    class="btn-white shrink-0 rounded-xl px-7 py-3.5 text-[14px] font-semibold">
+                    <span x-text="lang === 'ru' ? 'Разблокировать — $9' : 'Unlock report — $9'"></span>
+                  </button>
+                </div>
+              </template>
+
+              <!-- 2. All possible emails -->
+              <template x-if="result.all_emails && result.all_emails.length">
+                <div class="py-8 divider">
+                  <div class="text-[12px] font-mono tracking-[0.14em] text-muted uppercase mb-5">
+                    ALL POSSIBLE EMAILS (<span x-text="result.all_emails.length"></span>)
+                  </div>
+                  <div class="divide-y divide-white/[0.08]">
+                    <template x-for="(item, idx) in result.all_emails" :key="idx + '_' + item.email + '_' + item.source">
+                      <div class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="min-w-0">
+                          <div class="font-mono text-[15px] text-white break-all"
+                            :class="item.masked ? 'blur-[3px] select-none pointer-events-none' : ''"
+                            x-text="item.email"></div>
+                          <div class="mt-1 text-[12px] text-muted">
+                            <span x-text="item.label"></span>
+                            <span> · </span>
+                            <span x-text="item.source"></span>
+                            <template x-if="item.confidence">
+                              <span x-text="' · ' + item.confidence + '%'"></span>
+                            </template>
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-4 shrink-0">
+                          <span class="font-mono text-[11px] uppercase tracking-[0.1em] text-muted" x-text="item.category"></span>
+                          <template x-if="!item.masked">
+                            <div class="flex items-center gap-4">
+                              <button type="button" @click="copy('em_' + item.email, item.email)"
+                                class="btn-text font-mono text-[12px]"
+                                x-text="copied === 'em_' + item.email ? t('copied') : t('copy')"></button>
+                              <a :href="'mailto:' + item.email" class="link font-mono text-[12px]">Open</a>
+                            </div>
+                          </template>
+                          <template x-if="item.masked">
+                            <span class="font-mono text-[11px] uppercase tracking-[0.1em] text-white/50">Locked</span>
+                          </template>
+                        </div>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+              </template>
+
+              <!-- 3. Registrar relay & links -->
+              <template x-if="result.registrar_contact && (result.registrar_contact.email || result.registrar_contact.phone || (result.registrar_contact.urls && result.registrar_contact.urls.length))">
+                <div class="py-8 divider">
+                  <div class="text-[12px] font-mono tracking-[0.14em] text-muted uppercase mb-4">REGISTRAR CONTACT</div>
+                  <div class="space-y-3 font-mono text-[14px]">
+                    <template x-if="result.registrar_contact.name">
+                      <div class="text-white/90" x-text="result.registrar_contact.name"></div>
+                    </template>
+                    <template x-if="result.registrar_contact.email">
+                      <div class="flex items-center gap-4 flex-wrap">
+                        <a :href="'mailto:' + result.registrar_contact.email" class="link text-white" x-text="result.registrar_contact.email"></a>
+                        <button type="button" @click="copy('reg_email', result.registrar_contact.email)" class="btn-text text-[12px]"
+                          x-text="copied === 'reg_email' ? t('copied') : t('copy')"></button>
+                      </div>
+                    </template>
+                    <template x-if="result.registrar_contact.phone">
+                      <div class="flex items-center gap-4 flex-wrap">
+                        <a :href="'tel:' + result.registrar_contact.phone" class="link text-white" x-text="result.registrar_contact.phone"></a>
+                      </div>
+                    </template>
+                    <template x-for="url in (result.registrar_contact.urls || [])" :key="url">
+                      <div>
+                        <a :href="url" target="_blank" rel="noopener noreferrer" class="link text-white break-all underline" x-text="url"></a>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+              </template>
+
+              <!-- 4. Phones & Socials -->
+              <template x-if="(result.phones && result.phones.length) || (result.socials && result.socials.length)">
+                <div class="py-8 divider grid sm:grid-cols-2 gap-8">
+                  <template x-if="result.phones && result.phones.length">
+                    <div>
+                      <div class="text-[12px] font-mono tracking-[0.14em] text-muted uppercase mb-4">PHONES</div>
+                      <ul class="space-y-2 font-mono text-[14px]">
+                        <template x-for="(ph, idx) in result.phones" :key="idx + '_' + ph">
+                          <li class="flex items-center gap-4">
+                            <template x-if="!result.locked">
+                              <div class="flex items-center gap-4">
+                                <a :href="'tel:' + ph" class="link text-white" x-text="ph"></a>
+                                <button type="button" @click="copy('ph_' + ph, ph)" class="btn-text text-[12px]"
+                                  x-text="copied === 'ph_' + ph ? t('copied') : t('copy')"></button>
+                              </div>
+                            </template>
+                            <template x-if="result.locked">
+                              <span class="text-white blur-[3px] select-none pointer-events-none" x-text="ph"></span>
+                            </template>
+                          </li>
+                        </template>
+                      </ul>
+                    </div>
+                  </template>
+                  <template x-if="result.socials && result.socials.length">
+                    <div>
+                      <div class="text-[12px] font-mono tracking-[0.14em] text-muted uppercase mb-4">SOCIALS</div>
+                      <ul class="space-y-2 font-mono text-[14px]">
+                        <template x-for="(soc, idx) in result.socials" :key="idx + '_' + soc">
+                          <li>
+                            <template x-if="!result.locked">
+                              <a :href="soc" target="_blank" rel="noopener noreferrer" class="link text-white break-all underline" x-text="soc"></a>
+                            </template>
+                            <template x-if="result.locked">
+                              <span class="text-white blur-[3px] select-none pointer-events-none break-all" x-text="soc"></span>
+                            </template>
+                          </li>
+                        </template>
+                      </ul>
+                    </div>
+                  </template>
+                </div>
+              </template>
+
+              <!-- Raw sections from scanner.py (collapsible) -->
+              <details class="py-6 divider group">
+                <summary class="cursor-pointer list-none font-mono text-[12px] tracking-[0.14em] text-muted uppercase hover:text-white transition-colors">
+                  Technical details &amp; layers (click to expand)
+                </summary>
+                <div class="divide-y divide-white/[0.08] mt-4">
+                  <template x-for="sec in reportSections()" :key="sec.key">
+                    <div class="py-6">
+                      <div class="text-[12px] font-mono tracking-[0.14em] text-muted mb-4" x-text="sec.title"></div>
+                      <pre class="whitespace-pre-wrap break-words font-mono text-[13px] leading-[1.7] text-white/85 bg-white/[0.03] border border-white/[0.08] rounded-xl p-5 overflow-x-auto" x-text="formatValue(sec.value)"></pre>
+                    </div>
+                  </template>
+                </div>
+              </details>
+
+              <!-- Actions -->
+              <div class="mt-8 pt-6 flex flex-wrap items-center gap-6">
+                <button type="button" @click="copy('json', JSON.stringify(result, null, 2))" class="btn-white rounded-xl px-5 py-3 text-[13px] font-semibold"
+                  x-text="copied === 'json' ? t('copied') : 'Копировать JSON'"></button>
+                <button type="button" @click="showRaw = !showRaw" class="btn-text font-mono text-[13px]"
+                  x-text="showRaw ? 'Скрыть полный JSON' : 'Показать полный JSON'"></button>
+              </div>
+
+              <pre x-show="showRaw" x-collapse class="mt-6 whitespace-pre-wrap break-words font-mono text-[12px] leading-[1.6] text-white/75 bg-white/[0.03] border border-white/[0.08] rounded-xl p-5 overflow-x-auto"
+                x-text="JSON.stringify(result, null, 2)"></pre>
+            </div>
+          </template>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============ FOOTER ============ -->
+    <footer class="px-6 pt-16 pb-14">
+      <div class="mx-auto max-w-4xl">
+        <p class="text-[14px] text-muted" x-text="t('note')"></p>
+        <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3 text-[14px]">
+          <button @click="modal = 'terms'" class="link" x-text="t('l_terms')"></button>
+          <button @click="modal = 'privacy'" class="link" x-text="t('l_privacy')"></button>
+          <button @click="modal = 'refund'" class="link" x-text="t('l_refund')"></button>
+          <button @click="modal = 'optout'" class="link" x-text="t('l_optout')"></button>
+          <a href="mailto:hello@orbitreach.io" class="font-mono text-white hover:opacity-60 transition-opacity">hello@orbitreach.io</a>
+        </div>
+        <div class="mt-16 flex items-center justify-between text-[12px] text-muted">
+          <span class="tracking-[0.28em] font-semibold">ORBITREACH</span>
+          <span class="font-mono">2026</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- ============ MODAL ============ -->
+    <div x-show="modal" x-transition.opacity.duration.300ms
+         class="fixed inset-0 z-50 modal-bg overflow-y-auto"
+         @keydown.escape.window="modal = null" role="dialog" aria-modal="true">
+      <div class="mx-auto max-w-2xl px-6 py-24 sm:py-32">
+        <div class="flex items-start justify-between gap-6">
+          <h3 class="text-[28px] sm:text-[36px] font-semibold tracking-[-0.03em]" x-text="modal ? t('l_' + modal) : ''"></h3>
+          <button @click="modal = null" class="link text-[14px] pt-3 shrink-0" x-text="t('close')"></button>
+        </div>
+        <div class="mt-10 space-y-6 text-[16px] leading-[1.75] text-white/85 font-light">
+          <template x-if="modal">
+            <div class="space-y-6">
+              <template x-for="(para, idx) in t('b_' + modal)" :key="idx">
+                <p x-text="para"></p>
+              </template>
+            </div>
+          </template>
+        </div>
+        <div class="mt-14 font-mono text-[14px] text-muted">hello@orbitreach.io</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/script.js?v=2"></script>
+</body>
+</html>

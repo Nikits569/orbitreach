@@ -1,0 +1,117 @@
+:root { color-scheme: dark; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+html, body {
+  background: #000;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: 'Manrope', sans-serif;
+  color: #fff;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Chrome, Edge, Safari scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+[x-cloak] { display: none !important; }
+::selection { background: #fff; color: #000; }
+
+#space {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+
+.page { position: relative; z-index: 1; }
+
+.divider { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+
+/* links and buttons: pure monochrome */
+.link { color: #6E6E73; transition: color .25s ease; }
+.link:hover { color: #fff; }
+
+.btn-white {
+  background: #fff;
+  color: #000;
+  transition: opacity .25s ease;
+}
+.btn-white:hover { opacity: .85; }
+.btn-white:disabled { opacity: .6; cursor: not-allowed; }
+
+.btn-text {
+  color: #fff;
+  transition: opacity .25s ease;
+}
+.btn-text:hover { opacity: .6; }
+
+input:focus { outline: none; }
+
+/* skeleton: flat, borderless, soft white sweep */
+.skel {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 6px;
+}
+
+.skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07), transparent);
+  transform: translateX(-100%);
+  animation: sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes sweep {
+  to { transform: translateX(100%); }
+}
+
+.fade-up { animation: fadeUp .7s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.hero-rise > * { animation: fadeUp .9s cubic-bezier(.2, .7, .2, 1) both; }
+.hero-rise > *:nth-child(1) { animation-delay: .05s; }
+.hero-rise > *:nth-child(2) { animation-delay: .15s; }
+.hero-rise > *:nth-child(3) { animation-delay: .25s; }
+.hero-rise > *:nth-child(4) { animation-delay: .35s; }
+
+.modal-bg { background: #000; }
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
